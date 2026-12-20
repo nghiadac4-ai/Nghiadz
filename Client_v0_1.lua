@@ -263,7 +263,10 @@ local function captureInitialState()
 
 	for _, obj in ipairs(Lighting:GetChildren()) do
 		if obj:IsA("PostEffect") or obj:IsA("Atmosphere") then
-			postEffects[obj] = { Enabled = (obj:IsA("PostEffect") and obj.Enabled) or nil, Parent = obj.Parent }
+			postEffects[obj] = {
+				Enabled = (obj:IsA("PostEffect") and obj.Enabled) or nil,
+				Parent = obj.Parent,
+			}
 		end
 	end
 
@@ -341,4 +344,152 @@ local function applyMode(mode)
 	captureInitialState()
 	clearEffectConnections()
 
-	local neutralGray = Color3.from
+	local neutralGray = Color3.fromRGB(165, 165, 170)
+	local flatGray = Color3.fromRGB(128, 128, 128)
+
+	if mode == "V2" then
+		Lighting.GlobalShadows = false
+		for _, obj in ipairs(workspace:GetDescendants()) do
+			if obj:IsA("BasePart") then
+				obj.CastShadow = false
+				local orig = savedState.parts[obj]
+				if orig then
+					obj.Color = orig.Color:Lerp(Color3.fromRGB(230, 230, 235), 0.35)
+				end
+			elseif obj:IsA("ParticleEmitter") then
+				obj.Rate = math.max(1, math.floor(obj.Rate * 0.5))
+			end
+		end
+	elseif mode == "V3" then
+		Lighting.GlobalShadows = false
+		for _, obj in ipairs(workspace:GetDescendants()) do
+			if obj:IsA("BasePart") then
+				obj.CastShadow = false
+				obj.Material = Enum.Material.SmoothPlastic
+				local orig = savedState.parts[obj]
+				if orig then
+					obj.Color = orig.Color:Lerp(neutralGray, 0.8)
+				end
+			elseif obj:IsA("ParticleEmitter") or obj:IsA("Trail") or obj:IsA("Beam") then
+				obj.Enabled = false
+			end
+		end
+	elseif mode == "V4" then
+		Lighting.GlobalShadows = false
+		Lighting.FogStart = 1e6
+		Lighting.FogEnd = 1e6
+		Lighting.Brightness = 1
+		Lighting.ColorShift_Top = flatGray
+		Lighting.ColorShift_Bottom = flatGray
+		Lighting.Ambient = flatGray
+		Lighting.OutdoorAmbient = flatGray
+
+		for _, obj in ipairs(Lighting:GetChildren()) do
+			if obj:IsA("Atmosphere") then
+				obj.Parent = nil
+			elseif obj:IsA("PostEffect") then
+				obj.Enabled = false
+			end
+		end
+
+		for _, obj in ipairs(workspace:GetDescendants()) do
+			if obj:IsA("BasePart") then
+				obj.CastShadow = false
+				obj.Material = Enum.Material.SmoothPlastic
+				obj.Color = flatGray
+			elseif obj:IsA("ParticleEmitter") or obj:IsA("Trail") or obj:IsA("Beam") then
+				obj.Enabled = false
+			end
+		end
+
+		local function freezePlayerAnim(plr)
+			local char = plr.Character
+			if not char then
+				return
+			end
+			local hum = char:FindFirstChildOfClass("Humanoid")
+			local animator = hum and hum:FindFirstChildOfClass("Animator")
+			if animator then
+				for _, track in ipairs(animator:GetPlayingAnimationTracks()) do
+					track:Stop(0)
+				end
+			end
+		end
+
+		for _, plr in ipairs(Players:GetPlayers()) do
+			freezePlayerAnim(plr)
+			table.insert(effectConnections, plr.CharacterAdded:Connect(function()
+				task.wait(0.2)
+				if fixEnabled and activeMode == "V4" then
+					freezePlayerAnim(plr)
+				end
+			end))
+		end
+	end
+end
+
+local function refreshColors()
+	fixToggleBtn.BackgroundColor3 = fixEnabled and COLOR_ON or COLOR_OFF
+	for modeName, btn in pairs(modeButtons) do
+		btn.BackgroundColor3 = (fixEnabled and activeMode == modeName) and COLOR_ON or COLOR_OFF
+	end
+end
+
+local function setMode(modeName)
+	activeMode = modeName
+	fixEnabled = true
+	refreshColors()
+	applyMode(modeName)
+end
+
+fixToggleBtn.MouseButton1Click:Connect(function()
+	if not fixEnabled then
+		setMode(activeMode or "V2")
+	else
+		fixEnabled = false
+		activeMode = nil
+		refreshColors()
+		restoreInitialState()
+	end
+end)
+
+gearBtn.MouseButton1Click:Connect(function()
+	subPanel.Visible = not subPanel.Visible
+end)
+
+for modeName, btn in pairs(modeButtons) do
+	btn.MouseButton1Click:Connect(function()
+		setMode(modeName)
+	end)
+end
+
+-- Bật/tắt bảng + xoay nút N
+local isOpen = true
+local isAnimating = false
+
+toggleBtn.MouseButton1Click:Connect(function()
+	if isAnimating then
+		return
+	end
+	isAnimating = true
+
+	local spinTween = TweenService:Create(
+		toggleBtn,
+		TweenInfo.new(0.35, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
+		{ Rotation = toggleBtn.Rotation + 360 }
+	)
+
+	isOpen = not isOpen
+	panel.Visible = isOpen
+
+	spinTween:Play()
+	spinTween.Completed:Connect(function()
+		isAnimating = false
+	end)
+end)
+
+-- Nút X đỏ ẩn bảng và đồng bộ trạng thái
+closeBtn.MouseButton1Click:Connect(function()
+	isOpen = false
+	panel.Visible = false
+end)
