@@ -1,6 +1,7 @@
--- Client_v0_1.lua (Bản sạch v0.1 - nghiaDZ màu vàng + nút X đỏ góc trên phải)
+-- Client_v0_1.lua (Bản sạch hoàn chỉnh - nghiaDZ + nút X đỏ + Fix Lag V2/V3/V4)
 local Players = game:GetService("Players")
 local TweenService = game:GetService("TweenService")
+local Lighting = game:GetService("Lighting")
 local CoreGui = game:GetService("CoreGui")
 
 local player = Players.LocalPlayer
@@ -98,33 +99,246 @@ local closeCorner = Instance.new("UICorner")
 closeCorner.CornerRadius = UDim.new(1, 0)
 closeCorner.Parent = closeBtn
 
--- Bật/tắt bảng + xoay nút N
-local isOpen = true
-local isAnimating = false
+-- Hàng Fix Lag (bo góc mềm + nút bật/tắt đỏ/xanh + nút bánh răng)
+local fixRow = Instance.new("Frame")
+fixRow.Name = "FixLagRow"
+fixRow.Size = UDim2.new(1, -16, 0, 34)
+fixRow.Position = UDim2.new(0, 8, 0, 40)
+fixRow.BackgroundColor3 = Color3.fromRGB(24, 24, 28)
+fixRow.BorderSizePixel = 0
+fixRow.Parent = panel
 
-toggleBtn.MouseButton1Click:Connect(function()
-	if isAnimating then
+local fixRowCorner = Instance.new("UICorner")
+fixRowCorner.CornerRadius = UDim.new(0, 10)
+fixRowCorner.Parent = fixRow
+
+local fixRowStroke = Instance.new("UIStroke")
+fixRowStroke.Color = Color3.fromRGB(65, 65, 76)
+fixRowStroke.Thickness = 1
+fixRowStroke.Parent = fixRow
+
+local fixLabel = Instance.new("TextLabel")
+fixLabel.Size = UDim2.new(1, -76, 1, 0)
+fixLabel.Position = UDim2.new(0, 10, 0, 0)
+fixLabel.BackgroundTransparency = 1
+fixLabel.Text = "Fix Lag"
+fixLabel.TextColor3 = Color3.fromRGB(240, 240, 245)
+fixLabel.Font = Enum.Font.GothamBold
+fixLabel.TextSize = 13
+fixLabel.TextXAlignment = Enum.TextXAlignment.Left
+fixLabel.Parent = fixRow
+
+local COLOR_OFF = Color3.fromRGB(210, 45, 45)
+local COLOR_ON = Color3.fromRGB(40, 185, 95)
+
+local fixToggleBtn = Instance.new("TextButton")
+fixToggleBtn.Name = "FixLagToggle"
+fixToggleBtn.Size = UDim2.fromOffset(36, 22)
+fixToggleBtn.Position = UDim2.new(1, -68, 0.5, -11)
+fixToggleBtn.BackgroundColor3 = COLOR_OFF
+fixToggleBtn.BorderSizePixel = 0
+fixToggleBtn.AutoButtonColor = false
+fixToggleBtn.Text = ""
+fixToggleBtn.Parent = fixRow
+
+local fixToggleCorner = Instance.new("UICorner")
+fixToggleCorner.CornerRadius = UDim.new(0, 7)
+fixToggleCorner.Parent = fixToggleBtn
+
+local gearBtn = Instance.new("TextButton")
+gearBtn.Name = "FixLagGear"
+gearBtn.Size = UDim2.fromOffset(24, 24)
+gearBtn.Position = UDim2.new(1, -28, 0.5, -12)
+gearBtn.BackgroundColor3 = Color3.fromRGB(36, 36, 42)
+gearBtn.BorderSizePixel = 0
+gearBtn.AutoButtonColor = false
+gearBtn.Text = "⚙"
+gearBtn.TextColor3 = Color3.fromRGB(235, 235, 240)
+gearBtn.Font = Enum.Font.GothamBold
+gearBtn.TextSize = 14
+gearBtn.Parent = fixRow
+
+local gearCorner = Instance.new("UICorner")
+gearCorner.CornerRadius = UDim.new(0, 7)
+gearCorner.Parent = gearBtn
+
+-- Bảng GUI đen nhỏ (~1/3 bảng lớn) chứa V2, V3, V4
+local subPanel = Instance.new("Frame")
+subPanel.Name = "FixLagSubPanel"
+subPanel.Size = UDim2.fromOffset(132, 126)
+subPanel.Position = UDim2.new(1, 8, 0, 40)
+subPanel.BackgroundColor3 = Color3.fromRGB(14, 14, 17)
+subPanel.BorderSizePixel = 0
+subPanel.Visible = false
+subPanel.Parent = panel
+
+local subCorner = Instance.new("UICorner")
+subCorner.CornerRadius = UDim.new(0, 10)
+subCorner.Parent = subPanel
+
+local subStroke = Instance.new("UIStroke")
+subStroke.Color = Color3.fromRGB(65, 65, 76)
+subStroke.Thickness = 1
+subStroke.Parent = subPanel
+
+local modeButtons = {}
+local modes = { "V2", "V3", "V4" }
+
+for idx, modeName in ipairs(modes) do
+	local row = Instance.new("Frame")
+	row.Size = UDim2.new(1, -14, 0, 32)
+	row.Position = UDim2.new(0, 7, 0, 8 + (idx - 1) * 37)
+	row.BackgroundColor3 = Color3.fromRGB(24, 24, 28)
+	row.BorderSizePixel = 0
+	row.Parent = subPanel
+
+	local rowCorner = Instance.new("UICorner")
+	rowCorner.CornerRadius = UDim.new(0, 8)
+	rowCorner.Parent = row
+
+	local lbl = Instance.new("TextLabel")
+	lbl.Size = UDim2.new(1, -48, 1, 0)
+	lbl.Position = UDim2.new(0, 8, 0, 0)
+	lbl.BackgroundTransparency = 1
+	lbl.Text = "Fix Lag " .. modeName
+	lbl.TextColor3 = Color3.fromRGB(235, 235, 240)
+	lbl.Font = Enum.Font.GothamSemibold
+	lbl.TextSize = 11
+	lbl.TextXAlignment = Enum.TextXAlignment.Left
+	lbl.Parent = row
+
+	local btn = Instance.new("TextButton")
+	btn.Name = "Mode_" .. modeName
+	btn.Size = UDim2.fromOffset(34, 20)
+	btn.Position = UDim2.new(1, -40, 0.5, -10)
+	btn.BackgroundColor3 = COLOR_OFF
+	btn.BorderSizePixel = 0
+	btn.AutoButtonColor = false
+	btn.Text = ""
+	btn.Parent = row
+
+	local btnC = Instance.new("UICorner")
+	btnC.CornerRadius = UDim.new(0, 6)
+	btnC.Parent = btn
+
+	modeButtons[modeName] = btn
+end
+
+-- Lưu trạng thái đồ họa ban đầu để khôi phục khi tắt Fix Lag
+local savedState = nil
+local fixEnabled = false
+local activeMode = nil -- nil | "V2" | "V3" | "V4"
+local effectConnections = {}
+
+local function clearEffectConnections()
+	for _, conn in ipairs(effectConnections) do
+		conn:Disconnect()
+	end
+	table.clear(effectConnections)
+end
+
+local function captureInitialState()
+	if savedState then
 		return
 	end
-	isAnimating = true
 
-	local spinTween = TweenService:Create(
-		toggleBtn,
-		TweenInfo.new(0.35, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
-		{ Rotation = toggleBtn.Rotation + 360 }
-	)
+	local parts = {}
+	local particles = {}
+	local postEffects = {}
 
-	isOpen = not isOpen
-	panel.Visible = isOpen
+	for _, obj in ipairs(workspace:GetDescendants()) do
+		if obj:IsA("BasePart") then
+			parts[obj] = {
+				Material = obj.Material,
+				Color = obj.Color,
+				CastShadow = obj.CastShadow,
+			}
+		elseif obj:IsA("ParticleEmitter") or obj:IsA("Trail") or obj:IsA("Beam") then
+			particles[obj] = {
+				Enabled = obj.Enabled,
+				Rate = obj:IsA("ParticleEmitter") and obj.Rate or nil,
+			}
+		end
+	end
 
-	spinTween:Play()
-	spinTween.Completed:Connect(function()
-		isAnimating = false
-	end)
-end)
+	for _, obj in ipairs(Lighting:GetChildren()) do
+		if obj:IsA("PostEffect") or obj:IsA("Atmosphere") then
+			postEffects[obj] = { Enabled = (obj:IsA("PostEffect") and obj.Enabled) or nil, Parent = obj.Parent }
+		end
+	end
 
--- Nút X đỏ ẩn bảng và đồng bộ trạng thái
-closeBtn.MouseButton1Click:Connect(function()
-	isOpen = false
-	panel.Visible = false
-end)
+	savedState = {
+		GlobalShadows = Lighting.GlobalShadows,
+		FogEnd = Lighting.FogEnd,
+		FogStart = Lighting.FogStart,
+		Brightness = Lighting.Brightness,
+		ColorShift_Top = Lighting.ColorShift_Top,
+		ColorShift_Bottom = Lighting.ColorShift_Bottom,
+		Ambient = Lighting.Ambient,
+		OutdoorAmbient = Lighting.OutdoorAmbient,
+		parts = parts,
+		particles = particles,
+		postEffects = postEffects,
+	}
+end
+
+local function restoreInitialState()
+	clearEffectConnections()
+	if not savedState then
+		return
+	end
+
+	Lighting.GlobalShadows = savedState.GlobalShadows
+	Lighting.FogEnd = savedState.FogEnd
+	Lighting.FogStart = savedState.FogStart
+	Lighting.Brightness = savedState.Brightness
+	Lighting.ColorShift_Top = savedState.ColorShift_Top
+	Lighting.ColorShift_Bottom = savedState.ColorShift_Bottom
+	Lighting.Ambient = savedState.Ambient
+	Lighting.OutdoorAmbient = savedState.OutdoorAmbient
+
+	for obj, data in pairs(savedState.parts) do
+		if obj and obj.Parent then
+			obj.Material = data.Material
+			obj.Color = data.Color
+			obj.CastShadow = data.CastShadow
+		end
+	end
+
+	for obj, data in pairs(savedState.particles) do
+		if obj and obj.Parent then
+			obj.Enabled = data.Enabled
+			if data.Rate and obj:IsA("ParticleEmitter") then
+				obj.Rate = data.Rate
+			end
+		end
+	end
+
+	for obj, data in pairs(savedState.postEffects) do
+		if obj then
+			if data.Parent then
+				obj.Parent = data.Parent
+			end
+			if data.Enabled ~= nil and obj:IsA("PostEffect") then
+				obj.Enabled = data.Enabled
+			end
+		end
+	end
+
+	for _, plr in ipairs(Players:GetPlayers()) do
+		local char = plr.Character
+		if char then
+			for _, p in ipairs(char:GetDescendants()) do
+				if p:IsA("BasePart") then
+					p.LocalTransparencyModifier = 0
+				end
+			end
+		end
+	end
+end
+
+local function applyMode(mode)
+	captureInitialState()
+	clearEffectConnections()
+
+	local neutralGray = Color3.from
