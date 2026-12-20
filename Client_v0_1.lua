@@ -1,0 +1,96 @@
+-- client_v0_1.lua (Demo v0.1 - Dọc + Nút tròn xoay + Bật/Tắt bảng)
+local Players = game:GetService("Players")
+local TweenService = game:GetService("TweenService")
+local CoreGui = game:GetService("CoreGui")
+
+local player = Players.LocalPlayer
+local playerGui = player:WaitForChild("PlayerGui")
+
+-- Tránh tạo trùng GUI khi chạy lại qua loadstring
+local GUI_NAME = "ClientDemoV01"
+local parentTarget = (pcall(function() return CoreGui end) and CoreGui) or playerGui
+local oldGui = parentTarget:FindFirstChild(GUI_NAME)
+if oldGui then
+	oldGui:Destroy()
+end
+
+local screenGui = Instance.new("ScreenGui")
+screenGui.Name = GUI_NAME
+screenGui.ResetOnSpawn = false
+screenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+screenGui.Parent = parentTarget
+
+-- Nút tròn đen nhỏ có chữ "N" (tương đương nút menu nhỏ)
+local toggleBtn = Instance.new("ImageButton")
+toggleBtn.Name = "ToggleN"
+toggleBtn.Size = UDim2.fromOffset(44, 44)
+toggleBtn.Position = UDim2.new(0, 18, 0, 70)
+toggleBtn.BackgroundColor3 = Color3.fromRGB(15, 15, 18)
+toggleBtn.BorderSizePixel = 0
+toggleBtn.AutoButtonColor = false
+toggleBtn.Parent = screenGui
+
+local btnCorner = Instance.new("UICorner")
+btnCorner.CornerRadius = UDim.new(1, 0)
+btnCorner.Parent = toggleBtn
+
+local btnStroke = Instance.new("UIStroke")
+btnStroke.Color = Color3.fromRGB(70, 70, 80)
+btnStroke.Thickness = 1
+btnStroke.Parent = toggleBtn
+
+local labelN = Instance.new("TextLabel")
+labelN.Size = UDim2.fromScale(1, 1)
+labelN.BackgroundTransparency = 1
+labelN.Text = "N"
+labelN.TextColor3 = Color3.fromRGB(255, 255, 255)
+labelN.Font = Enum.Font.GothamBold
+labelN.TextSize = 20
+labelN.Parent = toggleBtn
+
+-- Bảng đen hình chữ nhật đứng (tỉ lệ rộng : cao ~ 1 : 2)
+local panel = Instance.new("Frame")
+panel.Name = "VerticalPanel"
+panel.Size = UDim2.fromOffset(190, 380)
+panel.Position = UDim2.new(0, 76, 0, 70)
+panel.BackgroundColor3 = Color3.fromRGB(12, 12, 14)
+panel.BorderSizePixel = 0
+panel.Active = true
+panel.Draggable = true -- Demo kéo thả nhanh
+panel.Parent = screenGui
+
+local panelCorner = Instance.new("UICorner")
+panelCorner.CornerRadius = UDim.new(0, 12)
+panelCorner.Parent = panel
+
+local panelStroke = Instance.new("UIStroke")
+panelStroke.Color = Color3.fromRGB(55, 55, 65)
+panelStroke.Thickness = 1
+panelStroke.Parent = panel
+
+-- Trạng thái bật/tắt + chống bấm liên tục khi đang xoay
+local isOpen = true
+local isAnimating = false
+
+toggleBtn.MouseButton1Click:Connect(function()
+	if isAnimating then
+		return
+	end
+	isAnimating = true
+
+	-- Xoay tròn 360 độ tại chỗ (cả nút và chữ N cùng xoay)
+	local targetRotation = toggleBtn.Rotation + 360
+	local spinTween = TweenService:Create(
+		toggleBtn,
+		TweenInfo.new(0.35, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
+		{ Rotation = targetRotation }
+	)
+
+	isOpen = not isOpen
+	panel.Visible = isOpen
+
+	spinTween:Play()
+	spinTween.Completed:Connect(function()
+		isAnimating = false
+	end)
+end)
